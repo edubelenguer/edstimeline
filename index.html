@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Shared Story — Prototype</title>
+<style>
+:root{--paper:#f5f2eb;--ink:#26251f;--muted:#77736a;--line:#d8d1c5;--card:#fffdf8;--accent:#34372f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif}
+main{max-width:850px;margin:auto;padding:54px 22px 90px}.eyebrow{font:11px Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(42px,8vw,72px);font-weight:400;line-height:1.02;margin:18px 0}
+h2{font-size:32px;font-weight:400;margin:12px 0 20px}p{font-size:18px;line-height:1.7;color:#56534c}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;margin:22px 0}
+input,textarea,select{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;background:white;font:16px Arial;margin:7px 0 14px}
+textarea{min-height:120px;resize:vertical}button{background:var(--accent);color:white;border:0;border-radius:10px;padding:14px 18px;font:14px Arial;cursor:pointer}button.secondary{background:#e8e3d9;color:var(--ink)}button:disabled{opacity:.5}
+label{font:13px Arial;color:var(--muted)}.hidden{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pill{font:11px Arial;text-transform:uppercase;letter-spacing:.08em;border-radius:30px;padding:7px 10px;background:#e8e3d9}.notice{font:13px Arial;color:var(--muted);margin-top:12px}.entry{border-top:1px solid var(--line);padding:18px 0}.entry:first-child{border-top:0}.entry p{margin:8px 0;font-size:16px}.admin{border:1px dashed #aaa18f}.small{font:12px Arial;color:var(--muted)}.top{display:flex;justify-content:space-between;align-items:center;gap:15px}
+</style>
+</head>
+<body>
+<main>
+<section id="gate">
+ <div class="eyebrow">A private, collaborative experience</div>
+ <h1>Every story<br>starts somewhere.</h1>
+ <p>Enter your personal access code to continue. Each code opens a different part of the story.</p>
+ <div class="panel">
+  <label for="code">PERSONAL ACCESS CODE</label><input id="code" placeholder="Try STORY-ALICE or STORY-JAMIE">
+  <button onclick="enter()">Enter the story</button><div id="gateMsg" class="notice">Prototype codes only — this demo is not secure authentication.</div>
+ </div>
+ <div class="small">Demo access codes: STORY-ALICE and STORY-JAMIE</div>
+</section>
+
+<section id="story" class="hidden">
+ <div class="top"><div class="eyebrow">The shared story · <span id="visitor"></span></div><button class="secondary" onclick="logout()">Exit</button></div>
+ <h1 id="chapterTitle">The beginning</h1>
+ <p id="narrative">A story is made from the things we remember — and the details we remember differently.</p>
+ <div class="panel">
+  <div class="row"><span class="pill">Shared chapter</span><span class="pill" id="branchTag">Your path</span></div>
+  <h2 id="questionTitle">Where should our story begin?</h2>
+  <p id="questionText">Choose the thread that feels closest to your memory. Your choice opens a different reflection.</p>
+  <label for="choice">CHOOSE A THREAD</label>
+  <select id="choice" onchange="showBranch()"><option value="memory">A shared memory</option><option value="turning">A turning point</option></select>
+  <p id="branchText" class="small">This choice changes the prompt, not anyone else's access permissions.</p>
+  <label for="answer">YOUR CONTRIBUTION</label><textarea id="answer" placeholder="Write your part of the story…"></textarea>
+  <button onclick="submitContribution()">Submit for approval</button>
+  <div id="submitMsg" class="notice">Your contribution will only appear to other visitors after it is approved.</div>
+ </div>
+ <div class="panel">
+  <div class="eyebrow">The story so far</div><h2>Approved contributions</h2><div id="published"><p class="small">No contributions have been published yet.</p></div>
+ </div>
+</section>
+
+<section id="admin" class="hidden">
+ <div class="top"><div class="eyebrow">Private prototype workspace</div><button class="secondary" onclick="closeAdmin()">Back to story</button></div>
+ <h1>Moderation</h1><p>Review visitor contributions before they become part of the shared story.</p>
+ <div class="panel admin"><div class="row"><span class="pill">Administrator demo</span><span class="small">Not protected by real admin authentication</span></div><div id="queue"></div></div>
+</section>
+<div class="small" style="text-align:center;margin-top:45px"><a href="#" onclick="openAdmin();return false" style="color:inherit">Prototype administrator view</a></div>
+</main>
+<script>
+let current=null;let submissions=[];
+const people={"STORY-ALICE":{name:"Alice",path:"The memory thread"},"STORY-JAMIE":{name:"Jamie",path:"The turning-point thread"}};
+function enter(){let code=document.getElementById('code').value.trim().toUpperCase();if(!people[code]){document.getElementById('gateMsg').textContent="That demo code was not recognised.";return}current=people[code];document.getElementById('visitor').textContent=current.name;document.getElementById('branchTag').textContent=current.path;document.getElementById('gate').classList.add('hidden');document.getElementById('story').classList.remove('hidden');renderPublished()}
+function logout(){current=null;document.getElementById('story').classList.add('hidden');document.getElementById('gate').classList.remove('hidden')}
+function showBranch(){let v=document.getElementById('choice').value;document.getElementById('branchText').textContent=v==="memory"?"Tell us about a small detail that has stayed with you.":"Describe a moment when something changed direction."}
+function submitContribution(){let answer=document.getElementById('answer').value.trim();if(!answer){document.getElementById('submitMsg').textContent="Please add a contribution first.";return}submissions.push({id:Date.now(),name:current.name,choice:document.getElementById('choice').value,answer,status:"pending"});document.getElementById('answer').value="";document.getElementById('submitMsg').textContent="Thank you. Your contribution is awaiting approval and is not visible to other visitors."; }
+function renderPublished(){let items=submissions.filter(x=>x.status==="approved");document.getElementById('published').innerHTML=items.length?items.map(x=>`<div class="entry"><div class="small">${escapeHtml(x.name)} · ${x.choice==="memory"?"A shared memory":"A turning point"}</div><p>${escapeHtml(x.answer)}</p></div>`).join(""):'<p class="small">No contributions have been published yet.</p>'}
+function openAdmin(){document.getElementById('gate').classList.add('hidden');document.getElementById('story').classList.add('hidden');document.getElementById('admin').classList.remove('hidden');renderQueue()}
+function closeAdmin(){document.getElementById('admin').classList.add('hidden');if(current){document.getElementById('story').classList.remove('hidden');renderPublished()}else document.getElementById('gate').classList.remove('hidden')}
+function renderQueue(){let q=document.getElementById('queue');let pending=submissions.filter(x=>x.status==="pending");q.innerHTML=pending.length?pending.map(x=>`<div class="entry"><div class="small">${escapeHtml(x.name)} · ${x.choice}</div><p>${escapeHtml(x.answer)}</p><div class="row"><button onclick="review(${x.id},'approved')">Approve & publish</button><button class="secondary" onclick="review(${x.id},'rejected')">Reject</button></div></div>`).join(""):'<p class="small">No pending submissions.</p>'; }
+function review(id,status){let s=submissions.find(x=>x.id===id);if(s)s.status=status;renderQueue();renderPublished()}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script>
+</body></html>
